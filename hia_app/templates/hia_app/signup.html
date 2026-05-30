@@ -1,0 +1,200 @@
+{% extends "hia_app/base.html" %}
+{% block title %}Sign Up — HIA{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+    <div id="signup-root"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% verbatim %}
+<script type="text/babel">
+const { useState } = React;
+
+function PasswordStrength({ password }) {
+    const checks = [
+        { label: '8+ characters', ok: password.length >= 8 },
+        { label: 'Uppercase letter', ok: /[A-Z]/.test(password) },
+        { label: 'Lowercase letter', ok: /[a-z]/.test(password) },
+        { label: 'Number', ok: /[0-9]/.test(password) },
+    ];
+    const passed = checks.filter(c => c.ok).length;
+    const colors = ['#ef5350', '#ffa726', '#ffd54f', '#66bb6a'];
+
+    return (
+        <div className="password-strength">
+            <div className="strength-bar">
+                {checks.map((_, i) => (
+                    <div key={i} className="strength-segment"
+                         style={{ background: i < passed ? colors[passed - 1] : '#1e293b' }} />
+                ))}
+            </div>
+            <div className="strength-checks">
+                {checks.map((c, i) => (
+                    <span key={i} className={`check-item ${c.ok ? 'check-ok' : ''}`}>
+                        {c.ok ? '✅' : '⬜'} {c.label}
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function SignupForm() {
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [confirm, setConfirm] = useState('');
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [userType, setUserType] = useState('patient');
+
+    const passwordsMatch = password && confirm && password === confirm;
+    const passwordsMismatch = confirm.length > 0 && password !== confirm;
+
+    const csrfToken = document.querySelector('input[name=csrfmiddlewaretoken]')?.value
+                   || document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+
+        if (password !== confirm) {
+            setError('Passwords do not match.');
+            return;
+        }
+        if (password.length < 8) {
+            setError('Password must be at least 8 characters.');
+            return;
+        }
+
+        setLoading(true);
+
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('email', email);
+        formData.append('password', password);
+        formData.append('confirm_password', confirm);
+        formData.append('user_type', userType);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+
+        try {
+            const res = await fetch('/signup/', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (res.redirected) {
+                window.location.href = res.url;
+            } else {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const toast = doc.querySelector('.toast-error');
+                if (toast) {
+                    setError(toast.textContent.trim().replace(/^[❌✅ℹ️]\s*/, ''));
+                } else {
+                    setError('Signup failed. Please try again.');
+                }
+                setLoading(false);
+            }
+        } catch (err) {
+            setError('Network error. Please try again.');
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="auth-card">
+            <div className="auth-header">
+                <div className="auth-icon">🩺</div>
+                <h1 style={{color: '#64b5f6'}}>HIA</h1>
+                <p className="auth-subtitle">Your Personal Health Insights Agent</p>
+            </div>
+
+            <h2 className="auth-welcome">Create Account</h2>
+
+            {error && (
+                <div className="form-error fade-in">
+                    ❌ {error}
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="auth-form">
+                <div className="form-group">
+                    <label htmlFor="name">Full Name</label>
+                    <input type="text" id="name" value={name} onChange={e => setName(e.target.value)}
+                           placeholder="Enter your full name" required autoFocus />
+                </div>
+
+                <div className="form-group">
+                    <label htmlFor="email">Email</label>
+                    <input type="email" id="email" value={email} onChange={e => setEmail(e.target.value)}
+                           placeholder="you@example.com" required autoComplete="email" />
+                </div>
+
+                <div className="form-group">
+                    <label htmlFor="user_type">I am a...</label>
+                    <select id="user_type" name="user_type" className="form-control" value={userType} onChange={e => setUserType(e.target.value)} required>
+                        <option value="patient">Patient</option>
+                        <option value="doctor">Doctor</option>
+                        <option value="staff">Working Staff</option>
+                    </select>
+                </div>
+
+                <div className="form-group">
+                    <label htmlFor="password">Password</label>
+                    <div className="input-with-toggle">
+                        <input type={showPassword ? 'text' : 'password'} id="password"
+                               value={password} onChange={e => setPassword(e.target.value)}
+                               placeholder="Min 8 characters" required minLength="8"
+                               autoComplete="new-password" />
+                        <button type="button" className="toggle-password"
+                                onClick={() => setShowPassword(!showPassword)}>
+                            {showPassword ? '🙈' : '👁️'}
+                        </button>
+                    </div>
+                    {password && <PasswordStrength password={password} />}
+                </div>
+
+                <div className="form-group">
+                    <label htmlFor="confirm_password">Confirm Password</label>
+                    <input type={showPassword ? 'text' : 'password'} id="confirm_password"
+                           value={confirm} onChange={e => setConfirm(e.target.value)}
+                           placeholder="Re-enter password" required autoComplete="new-password"
+                           className={passwordsMismatch ? 'input-error' : passwordsMatch ? 'input-success' : ''} />
+                    {passwordsMismatch && (
+                        <span className="field-error fade-in">❌ Passwords do not match</span>
+                    )}
+                    {passwordsMatch && (
+                        <span className="field-success fade-in">✅ Passwords match</span>
+                    )}
+                </div>
+
+                <button type="submit" className="btn btn-primary btn-full btn-lg"
+                        disabled={loading || passwordsMismatch}>
+                    {loading ? (
+                        <><span className="spinner"></span> Creating Account...</>
+                    ) : (
+                        '🚀 Sign Up'
+                    )}
+                </button>
+            </form>
+
+            <div className="auth-divider"><span>or</span></div>
+            <a href="/login/" className="btn btn-outline btn-full">
+                Already have an account? Login
+            </a>
+        </div>
+    );
+}
+
+ReactDOM.createRoot(document.getElementById('signup-root')).render(<SignupForm />);
+</script>
+{% endverbatim %}
+
+<!-- Hidden CSRF token for React to pick up -->
+<form style="display:none">{% csrf_token %}</form>
+{% endblock %}

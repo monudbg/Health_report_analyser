@@ -1,0 +1,69 @@
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '20px', 'fontFamily': 'Arial', 'primaryColor': '#0f3460', 'primaryTextColor': '#fff', 'lineColor': '#e94560', 'secondaryColor': '#533483'}}}%%
+flowchart TD
+    A["User"] -->|"Signup / Login"| B["Django Auth"]
+    B --> C{"Role?"}
+    C -->|Patient| D["Patient Dashboard"]
+    C -->|Doctor| DOC["Doctor Dashboard"]
+    C -->|Staff| STAFF["Staff Dashboard"]
+
+    D -->|"New Session"| E["Upload PDF Report"]
+    E --> F["pdfplumber\nStructural Extraction"]
+    F -->|"Medical Validation\n3+ keyword match"| G["Structured Report Text"]
+
+    G --> H["Groq LPU Model Cascade"]
+    H --> H1["T1: Llama-4-Maverick-17B"]
+    H1 -.->|Fail| H2["T2: Llama-3.3-70B"]
+    H2 -.->|Fail| H3["T3: Llama-3.1-8B"]
+    H3 -.->|Fail| H4["T4: Llama3-70B"]
+
+    H1 & H2 & H3 & H4 --> I["AI Diagnostic Report"]
+
+    I --> J{"Critical\nMarkers?"}
+    J -->|"Yes: URGENT flag"| K["Risk Alert\nis_urgent = True"]
+    K --> L["Book Appointment"]
+    L --> M["Select Doctor"]
+    M --> N["Appointment Created"]
+    N --> O["SMTP Email\nConfirmation"]
+    O --> P["Session Archived"]
+
+    J -->|No| Q["RAG Chat Enabled"]
+    I --> Q
+    Q --> R["FAISS Vector Search\nReport Context Retrieved"]
+    R --> S["Groq LPU\nGrounded Response"]
+    S --> T{"User asks\nto book?"}
+    T -->|Yes| L
+    T -->|No| Q
+
+    DOC --> DOC1["View Appointments\n& Patient Sessions"]
+    STAFF --> STAFF1["Manage All Records\nDoctors & Nurses"]
+    P --> DOC1
+
+    subgraph DB["Database: SQLite / PostgreSQL"]
+        direction LR
+        DB1["User\nProfile"]
+        DB2["ChatSession\nMessages"]
+        DB3["Appointment"]
+        DB4["Doctor\nDepartment"]
+    end
+
+    B -.-> DB1
+    E -.-> DB2
+    N -.-> DB3
+    M -.-> DB4
+
+    style A fill:#1a1a2e,stroke:#e94560,color:#fff
+    style B fill:#16213e,stroke:#0f3460,color:#fff
+    style D fill:#0f3460,stroke:#e94560,color:#fff
+    style F fill:#533483,stroke:#e94560,color:#fff
+    style H fill:#0f3460,stroke:#fff,color:#fff
+    style I fill:#2ecc71,stroke:#fff,color:#fff
+    style K fill:#e94560,stroke:#fff,color:#fff
+    style L fill:#e74c3c,stroke:#fff,color:#fff
+    style N fill:#2ecc71,stroke:#fff,color:#fff
+    style O fill:#3498db,stroke:#fff,color:#fff
+    style Q fill:#9b59b6,stroke:#fff,color:#fff
+    style R fill:#8e44ad,stroke:#fff,color:#fff
+    style S fill:#2980b9,stroke:#fff,color:#fff
+    style DOC fill:#3498db,stroke:#fff,color:#fff
+    style STAFF fill:#f39c12,stroke:#fff,color:#fff
+    style DB fill:#2c3e50,stroke:#ecf0f1,color:#fff

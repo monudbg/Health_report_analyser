@@ -1,0 +1,91 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="City General Hospital — World Class Healthcare">
+    <title>{% block title %}City General Hospital{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'hia_app/css/public_style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <a href="{% url 'hia_app:public_home' %}" class="nav-brand">
+            <i class="fa-solid fa-hospital-user"></i> HIA Medical
+        </a>
+        <ul class="nav-links">
+            <li><a href="{% url 'hia_app:public_home' %}">Home</a></li>
+            <li><a href="{% url 'hia_app:doctor_list' %}">Doctors</a></li>
+            <li><a href="{% url 'hia_app:nurse_list' %}">Nurses</a></li>
+            <li><a href="#services">Services</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+        <div class="nav-auth">
+            {% if user.is_authenticated %}
+                <a href="{% url 'hia_app:dashboard' %}" class="btn btn-primary">Dashboard</a>
+                <a href="{% url 'hia_app:logout' %}" class="btn btn-outline">Logout</a>
+            {% else %}
+                <a href="{% url 'hia_app:login' %}" class="btn btn-outline">Login</a>
+                <a href="{% url 'hia_app:signup' %}" class="btn btn-primary">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="toast-container">
+        {% for message in messages %}
+        <div class="toast toast-{{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h3>HIA Medical</h3>
+                <p>Providing world-class healthcare with a human touch. Our AI-powered insights help you stay healthy.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="{% url 'hia_app:public_home' %}">Home</a></li>
+                    <li><a href="{% url 'hia_app:doctor_list' %}">Our Doctors</a></li>
+                    <li><a href="{% url 'hia_app:nurse_list' %}">Our Nurses</a></li>
+                    <li><a href="#">Appointments</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Services</h4>
+                <ul>
+                    <li><a href="#">Cardiology</a></li>
+                    <li><a href="#">Neurology</a></li>
+                    <li><a href="#">Pediatrics</a></li>
+                    <li><a href="#">Emergency</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Contact Us</h4>
+                <ul>
+                    <li><i class="fa-solid fa-location-dot"></i> 123 Healthcare Way, Medical City</li>
+                    <li><i class="fa-solid fa-phone"></i> +1 (555) 000-1234</li>
+                    <li><i class="fa-solid fa-envelope"></i> contact@hiamedical.com</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 HIA Medical Group. All rights reserved.
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

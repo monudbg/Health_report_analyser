@@ -1,163 +1,108 @@
-# 🩺 HIA (Health Insights Agent)
+# 🩺 HIA — Health Insights Agent
 
-AI Agent to analyze blood reports and provide detailed health insights.
+> **HIA (Health Insights Agent)** is an advanced AI-powered healthcare ecosystem designed to bridge the gap between complex medical diagnostic reports and patient understanding. By combining high-speed AI inference via **Groq**, robust PDF data extraction, and a seamless integrated care pathway, HIA transforms static blood reports into actionable health intelligence.
 
-<p align="center">
-  <a href="https://github.com/harshhh28/hia/issues"><img src="https://img.shields.io/github/issues/harshhh28/hia"></a> 
-  <a href="https://github.com/harshhh28/hia/stargazers"><img src="https://img.shields.io/github/stars/harshhh28/hia"></a>
-  <a href="https://github.com/harshhh28/hia/network/members"><img src="https://img.shields.io/github/forks/harshhh28/hia"></a>
-  <a href="https://github.com/harshhh28/hia/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-blue.svg">
-  </a>
-</p>
+---
 
-<p align="center">
-  <a href="#-features">Features</a> |
-  <a href="#%EF%B8%8F-tech-stack">Tech Stack</a> |
-  <a href="#-installation">Installation</a> |
-  <a href="#-project-structure">Project Structure</a> |
-  <a href="#-contributing">Contributing</a> |
-  <a href="#%EF%B8%8F-author">Author</a>
-</p>
+## 🚀 Project Workflow & Detailed Flow
 
-<p align="center">
-  <a href="https://github.com/harshhh28/hia"><img src="https://raw.githubusercontent.com/harshhh28/hia/main/public/HIA_demo.gif" alt="Usage Demo"></a>
-</p>
+HIA operates on a sophisticated multi-stage pipeline that ensures data accuracy, patient safety, and interactive engagement. Below is the step-by-step breakdown of the project flow:
 
-## 🌟 Features
+### 1. Secure Onboarding & Role-Based Access
+- **User Authentication**: Built on Django's robust auth system, HIA supports multiple roles including **Patients**, **Doctors**, and **Staff**.
+- **Dashboard Hub**: Upon login, patients are greeted with a centralized dashboard showing their active analysis sessions and upcoming appointments.
 
-- **Agent-based architecture**
-  - **Analysis Agent**: Report analysis with in-context learning from previous analyses and a built-in knowledge base
-  - **Chat Agent**: RAG-powered follow-up Q&A over your report (FAISS + HuggingFace embeddings)
-- **Multi-model cascade** via Groq with automatic fallback (primary → secondary → tertiary → fallback)
-- **Chat sessions**: Create multiple analysis sessions; each session stores report, analysis, and follow-up messages in Supabase
-- **Report sources**: Upload your own PDF or use the built-in sample report for quick testing
-- **PDF handling**: Upload up to 20MB, max 50 pages; validation for file type and medical-report content
-- **Daily analysis limit**: Configurable cap (default 15/day) with countdown in the sidebar
-- **Secure auth**: Supabase Auth (sign up / sign in), session validation, and configurable session timeout
-- **Session history**: View, switch, and delete past sessions; report text persisted for follow-up chat across reloads
-- **Modern UI**: Responsive Streamlit app with sidebar session list, user greeting, and real-time feedback
+### 2. Intelligent PDF Extraction & Validation
+- **Upload Pipeline**: Users upload their blood test reports in PDF format.
+- **Engine**: The system utilizes `pdfplumber` for deep structural analysis of the PDF, extracting both textual biomarkers and tabular data.
+- **Medical Validation**: A specialized logic layer checks the extracted text against a medical terminology database (e.g., checking for keywords like "Hemoglobin", "WBC", "Reference Range") to ensure the uploaded file is indeed a valid medical report.
 
-## 🛠️ Tech Stack
+### 3. AI Specialist Analysis (Model Cascade)
+- **Cascading Inference**: HIA uses a **Model Manager** that implements a fallback strategy. It first attempts to use high-capacity models like **Llama-3.3-70B** for deep medical reasoning. If the primary model is unavailable, it cascades down to more efficient models (**Llama-3.1-8B**) to ensure 100% uptime.
+- **Contextual Processing**: The raw extraction is injected into a **Specialist Prompt** that instructs the AI to act as a senior clinical pathologist.
 
-- **Frontend**: Streamlit (1.42+)
-- **AI / LLM**
-  - **Report analysis**: Groq with multi-model fallback via `ModelManager`
-    - Primary: `meta-llama/llama-4-maverick-17b-128e-instruct`
-    - Secondary: `llama-3.3-70b-versatile`
-    - Tertiary: `llama-3.1-8b-instant`
-    - Fallback: `llama3-70b-8192`
-  - **Follow-up chat**: RAG with LangChain, HuggingFace embeddings (`all-MiniLM-L6-v2`), FAISS vector store, and Groq (`llama-3.3-70b-versatile`)
-- **Database**: Supabase (PostgreSQL)
-  - Tables: `users`, `chat_sessions`, `chat_messages`
-- **Auth**: Supabase Auth, Gotrue
-- **PDF**: PDFPlumber (text extraction), filetype (file validation)
-- **Libraries**: LangChain, LangChain Community, LangChain HuggingFace, LangChain Text Splitters, sentence-transformers, FAISS (CPU)
+### 4. Urgency Detection & Risk Assessment
+- **Clinical Flagging**: During analysis, the AI looks for critical anomalies. If a biomarker is severely out of range, the system injects a hidden **Urgency Marker** (`[URGENT_APPOINTMENT_REQUIRED]`).
+- **Dynamic UI**: This marker triggers the frontend to instantly display a high-priority "Book Appointment" interface, moving the patient from "information" to "action".
 
-## 🚀 Installation
+### 5. RAG-Powered Interactive Q&A
+- **Retrieval-Augmented Generation (RAG)**: Once the analysis is complete, a session-specific chatbot is activated.
+- **Contextual Memory**: Every question the user asks is answered strictly using the context of their specific blood report (stored in a hidden system message). This prevents "hallucinations" and ensures the AI doesn't give generic medical advice.
 
-#### Requirements 📋
+### 6. Automated Appointment & Integrated Care
+- **Provider Matching**: If a risk is detected, the patient can select from available **Doctors** or search for nearby **Hospitals**.
+- **Session Persistence**: When an appointment is booked, the entire chat history and analysis are linked to the appointment, allowing the attending doctor to review the patient's AI-generated summary beforehand.
+- **Confirmation & Archival**: The system sends an automated confirmation email via **SMTP** and archives the session to maintain a clean medical history record.
 
-- Python 3.8+
-- Streamlit 1.42+
-- Supabase account
-- Groq API key
-- PDFPlumber, filetype
+---
 
-#### Getting Started 📝
+## 🛠️ Technology Stack
 
-1. Clone the repository:
+| Layer | Technology |
+| :--- | :--- |
+| **Backend** | Django 5.x (Python) |
+| **AI Inference** | Groq Cloud LPU (Llama-3 models) |
+| **PDF Processing** | PDFPlumber |
+| **Frontend** | Vanilla JS, CSS3 (Premium Dark Theme), Django Templates |
+| **Database** | SQLite (Development) / PostgreSQL (Production) |
+| **Email Service** | Django SMTP |
 
-```bash
-git clone https://github.com/harshhh28/hia.git
-cd hia
-```
+---
 
-2. Install dependencies:
+## 📁 Directory Structure
 
-```bash
-pip install -r requirements.txt
-```
-
-3. Required environment variables (in `.streamlit/secrets.toml`):
-
-```toml
-SUPABASE_URL = "your-supabase-url"
-SUPABASE_KEY = "your-supabase-key"
-GROQ_API_KEY = "your-groq-api-key"
-```
-
-4. Set up Supabase database schema:
-
-The application uses three tables: `users`, `chat_sessions`, and `chat_messages`. Use the SQL script at `public/db/script.sql` to create them.
-
-![database schema](https://raw.githubusercontent.com/harshhh28/hia/main/public/db/schema.png)
-
-(You can turn off email confirmation on signup in Supabase: **Authentication → Providers → Email → Confirm email**.)
-
-5. Run the application:
-
-```bash
-streamlit run src\main.py
-```
-
-## 📁 Project Structure
-
-```
+```text
 hia/
-├── requirements.txt
-├── README.md
-├── src/
-│   ├── main.py                 # Application entry point; chat UI and session flow
-│   ├── auth/
-│   │   ├── auth_service.py     # Supabase auth, sessions, chat message persistence
-│   │   └── session_manager.py # Session init, timeout, create/delete chat sessions
-│   ├── components/
-│   │   ├── analysis_form.py    # Report source (upload/sample), patient form, analysis trigger
-│   │   ├── auth_pages.py       # Login / signup pages
-│   │   ├── footer.py           # Footer component
-│   │   ├── header.py           # User greeting
-│   │   └── sidebar.py          # Session list, new session, daily limit, logout
-│   ├── config/
-│   │   ├── app_config.py       # App name, limits (upload, pages, analysis, timeout)
-│   │   ├── prompts.py          # Specialist prompts for report analysis
-│   │   └── sample_data.py      # Sample blood report for "Use Sample PDF"
-│   ├── services/
-│   │   └── ai_service.py       # Analysis + chat entry points; vector store caching
-│   ├── agents/
-│   │   ├── analysis_agent.py   # Report analysis, rate limits, knowledge base, in-context learning
-│   │   ├── chat_agent.py       # RAG pipeline (embeddings, FAISS, query contextualization)
-│   │   └── model_manager.py   # Groq multi-model cascade and fallback
-│   └── utils/
-│       ├── validators.py       # Email, password, PDF file and content validation
-│       └── pdf_extractor.py   # PDF text extraction and validation
-├── public/
-│   └── db/
-│       ├── script.sql          # Supabase schema (users, chat_sessions, chat_messages)
-│       └── schema.png          # Schema diagram
+├── hia_app/                # Core application logic
+│   ├── services/           # AI & PDF services
+│   │   ├── ai_service.py   # LLM orchestration & RAG logic
+│   │   ├── model_manager.py# Model cascade & fallback logic
+│   │   └── prompts.py      # Specialist medical prompts
+│   ├── models.py           # DB Schemas (Sessions, Messages, Appointments)
+│   ├── views.py            # Workflow orchestration (Auth, Analysis, Booking)
+│   └── templates/          # Responsive UI components
+├── hia_project/            # Project-wide settings & config
+├── manage.py               # Django entry point
+└── requirements.txt        # System dependencies
 ```
 
-## 👥 Contributing
+---
 
-Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTING.md) for details on how to submit pull requests, the development workflow, coding standards, and more.
+## ⚙️ Setup & Installation
 
-We appreciate all contributions, from reporting bugs and improving documentation to implementing new features.
+### 1. Prerequisites
+- Python 3.10+
+- A valid Groq API Key
 
-## 👨‍💻 Contributors
+### 2. Installation Steps
+```bash
+# Clone the repository
+git clone https://github.com/monumanish/hia.git
+cd hia
 
-Thanks to all the amazing contributors who have helped improve this project!
+# Setup virtual environment
+python -m venv venv
+source venv/bin/activate
 
-| Avatar | Name | GitHub | Role | Contributions | PR(s) | Notes |
-|--------|------|--------|------|---------------|-------|-------|
-| <img src="https://github.com/harshhh28.png" width="50px" height="50px" alt="harshhh28 avatar"/> | Harsh Gajjar | [harshhh28](https://github.com/harshhh28) | Project Creator & Maintainer | Core implementation, Documentation | N/A | Lead Developer |
-| <img src="https://github.com/gaurav98095.png" width="50px" height="50px" alt="gaurav98095 avatar"/> | Gaurav | [gaurav98095](https://github.com/gaurav98095) | Contributor | DB Schema, bugs | [#1](https://github.com/harshhh28/hia/pull/1), [#5](https://github.com/harshhh28/hia/pull/5), [#6](https://github.com/harshhh28/hia/pull/6), [#7](https://github.com/harshhh28/hia/pull/7) | Database Design, bugs |
+# Install dependencies
+pip install -r requirements.txt
 
-<!-- To future contributors: Your profile will be added here when your PR is merged! -->
+# Configure .env
+echo "GROQ_API_KEY=your_key_here" > .env
 
-## 📄 License
+# Run Migrations & Start
+python manage.py migrate
+python manage.py runserver
+```
 
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/harshhh28/hia/blob/main/LICENSE) file for details.
+---
 
-## 🙋‍♂️ Author
+## 👥 Contributors
 
-Created by [Harsh Gajjar](https://harshgajjar.vercel.app)
+- **Monu Manish** (23342) - Project Lead & Backend Architect
+- **Mohit Soni** - Frontend Specialist
+- **Rahul Meena** - AI Implementation
+- **Dr. Prachi Aroora** - Project Supervisor
+
+---
+*Created for IIITU Project Phase-II (ITL702)*

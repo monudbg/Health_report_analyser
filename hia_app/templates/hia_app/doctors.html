@@ -1,0 +1,48 @@
+
+{% extends 'hia_app/public_base.html' %}
+{% load static %}
+
+{% block content %}
+<section class="section">
+    <div class="section-title">
+        <h2>Our Medical Specialists</h2>
+        <p>Expert care across all major medical fields.</p>
+    </div>
+
+    <div style="margin-bottom: 2rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+        <a href="{% url 'hia_app:doctor_list' %}" class="btn {% if not current_dept %}btn-primary{% else %}btn-outline{% endif %}">All Departments</a>
+        {% for dept in departments %}
+            <a href="?department={{ dept.slug }}" class="btn {% if current_dept == dept.slug %}btn-primary{% else %}btn-outline{% endif %}">{{ dept.name }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="grid">
+        {% for doctor in doctors %}
+        <div class="card">
+            <div class="card-img">
+                {% if doctor.image %}
+                    <img src="{{ doctor.image.url }}" alt="{{ doctor.name }}">
+                {% else %}
+                    <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80" alt="Doctor Placeholder">
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <span class="card-tag">{{ doctor.department.name }}</span>
+                <h3 class="card-title">Dr. {{ doctor.name }}</h3>
+                <p class="card-text"><strong>Specialization:</strong> {{ doctor.specialization }}</p>
+                <p class="card-text"><strong>Experience:</strong> {{ doctor.experience_years }} Years</p>
+                <p class="card-text">{{ doctor.bio }}</p>
+                <div style="display: flex; gap: 1rem;">
+                    <button class="btn btn-primary" style="flex: 1;">Book Appointment</button>
+                    <button class="btn btn-outline" title="View Schedule"><i class="fa-solid fa-calendar-days"></i></button>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1/-1; text-align: center; padding: 4rem;">
+            <p>No doctors found in this department.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: hia-health-agent
+    env: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn hia_project.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
+      - key: DJANGO_SETTINGS_MODULE
+        value: hia_project.settings
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false # Set this in the Render dashboard

@@ -1,0 +1,128 @@
+{% extends "hia_app/base.html" %}
+{% block title %}Login — HIA{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+    <div id="login-root"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% verbatim %}
+<script type="text/babel">
+const { useState } = React;
+
+function LoginForm() {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+
+    const csrfToken = document.querySelector('input[name=csrfmiddlewaretoken]')?.value
+                   || document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+
+        const formData = new FormData();
+        formData.append('email', email);
+        formData.append('password', password);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+
+        try {
+            const res = await fetch('/login/', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (res.redirected) {
+                window.location.href = res.url;
+            } else {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const toast = doc.querySelector('.toast-error');
+                if (toast) {
+                    setError(toast.textContent.trim().replace(/^[❌✅ℹ️]\s*/, ''));
+                } else {
+                    setError('Invalid email or password.');
+                }
+                setLoading(false);
+            }
+        } catch (err) {
+            setError('Network error. Please try again.');
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="auth-card">
+            <div className="auth-header">
+                <div className="auth-icon">🩺</div>
+                <h1 style={{color: '#64b5f6'}}>HIA</h1>
+                <p className="auth-subtitle">Your Personal Health Insights Agent</p>
+                <p className="auth-tagline">Discover a Healthier You with AI</p>
+            </div>
+
+            <h2 className="auth-welcome">Welcome Back!</h2>
+
+            {error && (
+                <div className="form-error fade-in">
+                    ❌ {error}
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="auth-form">
+                <div className="form-group">
+                    <label htmlFor="email">Email</label>
+                    <input type="email" id="email" value={email}
+                           onChange={e => setEmail(e.target.value)}
+                           placeholder="you@example.com" required autoFocus
+                           autoComplete="email" />
+                </div>
+
+                <div className="form-group">
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                        <label htmlFor="password">Password</label>
+                        <a href="/password-reset/" style={{fontSize: '0.8rem', color: '#64b5f6', textDecoration: 'none'}}>Forgot Password?</a>
+                    </div>
+                    <div className="input-with-toggle">
+                        <input type={showPassword ? 'text' : 'password'} id="password"
+                               value={password} onChange={e => setPassword(e.target.value)}
+                               placeholder="Enter your password" required
+                               autoComplete="current-password" />
+                        <button type="button" className="toggle-password"
+                                onClick={() => setShowPassword(!showPassword)}>
+                            {showPassword ? '🙈' : '👁️'}
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" className="btn btn-primary btn-full btn-lg"
+                        disabled={loading}>
+                    {loading ? (
+                        <><span className="spinner"></span> Logging in...</>
+                    ) : (
+                        '🔐 Login'
+                    )}
+                </button>
+            </form>
+
+            <div className="auth-divider"><span>or</span></div>
+            <a href="/signup/" className="btn btn-outline btn-full">
+                Don't have an account? Sign up
+            </a>
+        </div>
+    );
+}
+
+ReactDOM.createRoot(document.getElementById('login-root')).render(<LoginForm />);
+</script>
+{% endverbatim %}
+
+<!-- Hidden CSRF token for React to pick up -->
+<form style="display:none">{% csrf_token %}</form>
+{% endblock %}

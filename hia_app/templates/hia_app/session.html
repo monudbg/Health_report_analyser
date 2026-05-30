@@ -1,0 +1,466 @@
+{% extends "hia_app/base.html" %}
+{% block title %}{{ session.title }} — HIA{% endblock %}
+{% block body %}
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <a href="{% url 'hia_app:dashboard' %}" class="sidebar-brand">🩺 HIA</a>
+    </div>
+    <a
+      href="{% url 'hia_app:new_session' %}"
+      class="btn btn-accent btn-full sidebar-btn"
+    >
+      + New Session
+    </a>
+    <div class="sidebar-counter">
+      <span class="counter-label">Daily Limit</span>
+      <span class="counter-value {% if remaining <= 3 %}counter-low{% endif %}">
+        {{ remaining }}/{{ daily_limit }}
+      </span>
+    </div>
+    <div class="sidebar-divider"></div>
+    <h3 class="sidebar-section-title">Active Analyses</h3>
+    <div class="session-list">
+      {% for s in active_sessions %}
+      <a
+        href="{% url 'hia_app:session_detail' s.id %}"
+        class="session-item {% if s.id == session.id %}session-active{% endif %}"
+      >
+        <span class="session-icon">📝</span>
+        <span class="session-title">{{ s.title }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="sidebar-divider"></div>
+    <h3 class="sidebar-section-title">Archived</h3>
+    <div class="session-list">
+      {% for s in archived_sessions %}
+      <a
+        href="{% url 'hia_app:session_detail' s.id %}"
+        class="session-item {% if s.id == session.id %}session-active{% endif %} session-archived"
+      >
+        <span class="session-icon">✅</span>
+        <span class="session-title">{{ s.title }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="sidebar-footer">
+      <form
+        method="post"
+        action="{% url 'hia_app:delete_session' session.id %}"
+        class="delete-form"
+      >
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="btn btn-danger btn-full btn-sm"
+          onclick="return confirm('Delete this session?');"
+        >
+          🗑️ Delete Session
+        </button>
+      </form>
+      <a
+        href="{% url 'hia_app:logout' %}"
+        class="btn btn-outline btn-full btn-sm"
+        >Logout</a
+      >
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="session-header">
+      <h1>{{ session.title }}</h1>
+      {% if session.is_archived %}
+      <div class="archived-banner" style="background: rgba(102, 187, 106, 0.1); border: 1px solid var(--green); color: var(--green); padding: 10px 15px; border-radius: 12px; margin-top: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+          <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 1.2rem;">✅</span>
+              <span>This session is archived (Appointment Booked)</span>
+          </div>
+          <button onclick="handleCancellation()" class="btn btn-danger btn-sm" style="background: var(--red); color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 700;">
+              ❌ Cancel Booking
+          </button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Analysis Form (show only if no analysis yet) -->
+    {% if not has_analysis %}
+    <div class="analysis-panel">
+      <h2>📄 Upload Blood Report</h2>
+      <form
+        id="analysisForm"
+        method="post"
+        action="{% url 'hia_app:analyze_report' %}"
+        enctype="multipart/form-data"
+        class="analysis-form"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="session_id" value="{{ session.id }}" />
+
+        <div class="form-row">
+          <label class="radio-label">
+            <input
+              type="radio"
+              name="report_source"
+              value="upload"
+              checked
+              onchange="
+                document.getElementById('pdfUpload').style.display = 'block'
+              "
+            />
+            Upload PDF
+          </label>
+          <label class="radio-label">
+            <input
+              type="radio"
+              name="report_source"
+              value="sample"
+              onchange="
+                document.getElementById('pdfUpload').style.display = 'none'
+              "
+            />
+            Use Sample Report
+          </label>
+        </div>
+
+        <div id="pdfUpload" class="form-group">
+          <label for="pdf_file">Blood Report (PDF, PNG, JPG - Max 20 MB)</label>
+          <input
+            type="file"
+            id="pdf_file"
+            name="pdf_file"
+            accept=".pdf, .png, .jpg, .jpeg"
+            class="file-input"
+          />
+        </div>
+
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label for="patient_name">Patient Name</label>
+            <input
+              type="text"
+              id="patient_name"
+              name="patient_name"
+              required
+              placeholder="Full name"
+            />
+          </div>
+          <div class="form-group">
+            <label for="age">Age</label>
+            <input
+              type="number"
+              id="age"
+              name="age"
+              required
+              min="0"
+              max="120"
+              placeholder="Age"
+            />
+          </div>
+          <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender" required>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" id="analyzeBtn">
+          🔬 Analyze Report
+        </button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- Appointment Request Area -->
+    <div id="appointmentArea"></div>
+
+    <!-- Chat Area -->
+    <div class="chat-area">
+      <div class="chat-messages" id="chatMessages">
+        {% for msg in chat_messages %}
+        <div class="chat-bubble chat-{{ msg.role }}">
+          <div class="bubble-header">
+            {% if msg.role == 'user' %}👤 You{% else %}🤖 HIA{% endif %}
+          </div>
+          <div class="bubble-content">{{ msg.content|linebreaksbr }}</div>
+        </div>
+        {% empty %} {% if not has_analysis %}
+        <div class="chat-empty">
+          <p>Upload a report above to begin your analysis.</p>
+        </div>
+        {% endif %} {% endfor %}
+      </div>
+
+      {% if has_analysis %}
+      <div id="quickActions" class="quick-actions" style="display: none; padding: 10px; gap: 10px; justify-content: center;">
+          <button class="btn btn-primary btn-sm" onclick="sendQuickReply('Yes, please book an appointment for me.')">✅ Yes, Book Appointment</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('quickActions').style.display='none'">❌ No, thanks</button>
+      </div>
+      <div class="chat-input-area">
+        <form id="chatForm" class="chat-form">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Ask a follow-up question about your report..."
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn btn-accent" id="sendBtn">
+            Send ➤
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  const SESSION_ID = {{ session.id }};
+  const CSRF = '{{ csrf_token }}';
+  const ANALYZE_URL = '{% url "hia_app:analyze_report" %}';
+  const CHAT_URL = '{% url "hia_app:chat_message" %}';
+  const BOOK_URL = '{% url "hia_app:book_appointment" %}';
+  const CANCEL_URL = '{% url "hia_app:cancel_appointment" %}';
+
+  // Handle initial state
+  window.addEventListener('DOMContentLoaded', () => {
+      {% if needs_appointment %}
+      showAppointmentCard();
+      {% endif %}
+  });
+
+  // Handle analysis form submission via AJAX
+  const analysisForm = document.getElementById('analysisForm');
+  if (analysisForm) {
+      analysisForm.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          const btn = document.getElementById('analyzeBtn');
+          btn.disabled = true;
+          btn.textContent = '⏳ Analyzing...';
+
+          const formData = new FormData(this);
+          try {
+              const res = await fetch(ANALYZE_URL, { method: 'POST', body: formData });
+              const data = await res.json();
+              if (data.success) {
+                  location.reload(); 
+              } else {
+                  showToast(data.error, 'error');
+                  btn.disabled = false;
+                  btn.textContent = '🔬 Analyze Report';
+              }
+          } catch (err) {
+              showToast('Network error. Please try again.', 'error');
+              btn.disabled = false;
+              btn.textContent = '🔬 Analyze Report';
+          }
+      });
+  }
+
+  // Handle chat form
+  const chatForm = document.getElementById('chatForm');
+  if (chatForm) {
+      chatForm.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          const input = document.getElementById('chatInput');
+          const message = input.value.trim();
+          if (!message) return;
+
+          addMessage(message, 'user');
+          input.value = '';
+
+          const sendBtn = document.getElementById('sendBtn');
+          sendBtn.disabled = true;
+
+          const loadingId = addMessage('Thinking...', 'assistant', true);
+
+          try {
+              const res = await fetch(CHAT_URL, {
+                  method: 'POST',
+                  headers: {
+                      'Content-Type': 'application/json',
+                      'X-CSRFToken': CSRF,
+                  },
+                  body: JSON.stringify({ session_id: SESSION_ID, message: message }),
+              });
+              const data = await res.json();
+
+              document.getElementById(loadingId)?.remove();
+
+              if (data.success) {
+                  addMessage(data.content, 'assistant');
+                  if (data.needs_appointment) {
+                      showAppointmentCard();
+                  }
+              } else {
+                  addMessage('Error: ' + data.error, 'assistant');
+              }
+          } catch (err) {
+              document.getElementById(loadingId)?.remove();
+              addMessage('Network error.', 'assistant');
+          }
+          sendBtn.disabled = false;
+      });
+  }
+
+  function sendQuickReply(text) {
+      document.getElementById('chatInput').value = text;
+      document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+      document.getElementById('quickActions').style.display = 'none';
+  }
+
+  function showAppointmentCard() {
+      document.getElementById('quickActions').style.display = 'flex';
+      const container = document.getElementById('appointmentArea');
+      const hospitalSearchUrl = "https://www.google.com/maps/search/hospitals+near+me";
+      
+      // Set default date to tomorrow
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(10, 0, 0, 0);
+      const dateVal = tomorrow.toISOString().slice(0, 16);
+
+      container.innerHTML = `
+          <div class="appointment-card urgent-card">
+              <div class="urgent-badge">⚠️ HIGH RISK DETECTED</div>
+              <h3>Online Medical Consultation Recommended</h3>
+              <p>Our AI analysis has identified metrics in your report that require immediate attention. Please schedule an online consultation with one of our specialists below.</p>
+              
+              <div class="booking-box" id="bookingForm">
+                  <div class="form-group">
+                      <label><i class="fa-solid fa-laptop-medical"></i> Consultation Type</label>
+                      <input type="text" id="bookHospital" value="HIA Online Consultation" readonly style="background: rgba(255,255,255,0.05); color: #fff;">
+                  </div>
+                  <div class="form-group">
+                      <label><i class="fa-solid fa-calendar-days"></i> Preferred Date & Time</label>
+                      <input type="datetime-local" id="bookDateTime" value="${dateVal}" required>
+                  </div>
+                  <div class="booking-actions">
+                      <button type="button" class="btn btn-primary btn-lg" onclick="handleBooking()">
+                          <i class="fa-solid fa-video"></i> Schedule Online Visit
+                      </button>
+                  </div>
+              </div>
+          </div>
+      `;
+  }
+
+  async function handleBooking() {
+      const hospital = document.getElementById('bookHospital').value;
+      const date = document.getElementById('bookDateTime').value;
+      
+      if (!date) {
+          showToast('Please select a date and time.', 'error');
+          return;
+      }
+      
+      const btn = document.querySelector('#bookingForm .btn');
+      btn.disabled = true;
+      btn.textContent = 'Booking...';
+      
+      try {
+          const res = await fetch(BOOK_URL, {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': CSRF,
+              },
+              body: JSON.stringify({ 
+                  session_id: SESSION_ID, 
+                  hospital: hospital, 
+                  date: date 
+              }),
+          });
+          const data = await res.json();
+          
+          if (data.success) {
+              showToast('Appointment booked successfully!', 'success');
+              document.getElementById('appointmentArea').innerHTML = `
+                  <div class="appointment-card" style="border-color: var(--green); background: rgba(102, 187, 106, 0.05);">
+                      <h3 style="color: var(--green);">✅ Appointment Booked</h3>
+                      <p>Your appointment at <strong>${hospital}</strong> is scheduled for <strong>${new Date(date).toLocaleString()}</strong>.</p>
+                  </div>
+              `;
+              setTimeout(() => location.reload(), 2000);
+          } else {
+              showToast(data.error, 'error');
+              btn.disabled = false;
+              btn.textContent = 'Book Now';
+          }
+      } catch (err) {
+          showToast('Network error.', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Book Now';
+      }
+  }
+
+  async function handleCancellation() {
+      if (!confirm('Are you sure you want to cancel this booking? This will reactivate the session.')) return;
+      
+      try {
+          const res = await fetch(CANCEL_URL, {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': CSRF,
+              },
+              body: JSON.stringify({ session_id: SESSION_ID }),
+          });
+          const data = await res.json();
+          
+          if (data.success) {
+              showToast('Booking cancelled successfully.', 'success');
+              setTimeout(() => location.reload(), 1500);
+          } else {
+              showToast(data.error, 'error');
+          }
+      } catch (err) {
+          showToast('Network error.', 'error');
+      }
+  }
+
+  function addMessage(text, role, isLoading = false) {
+      const container = document.getElementById('chatMessages');
+      if (!container) return;
+      const div = document.createElement('div');
+      const id = 'msg-' + Date.now();
+      div.id = id;
+      div.className = `chat-bubble chat-${role} ${isLoading ? 'loading-bubble' : ''} fade-in`;
+      div.innerHTML = `
+          <div class="bubble-header">${role === 'user' ? '👤 You' : '🤖 HIA'}</div>
+          <div class="bubble-content">${text.replace(/\n/g, '<br>')}</div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      return id;
+  }
+
+  function showToast(msg, type) {
+      const container = document.getElementById('toastContainer') || createToastContainer();
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<span class="toast-icon">${type === 'error' ? '❌' : '✅'}</span> ${msg}`;
+      toast.onclick = () => toast.remove();
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 5000);
+  }
+
+  function createToastContainer() {
+      const c = document.createElement('div');
+      c.className = 'toast-container';
+      c.id = 'toastContainer';
+      document.body.appendChild(c);
+      return c;
+  }
+
+  // Auto-scroll on load
+  const chatMessages = document.getElementById('chatMessages');
+  if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+</script>
+{% endblock %}

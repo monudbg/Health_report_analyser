@@ -1,12 +1,19 @@
-streamlit>=1.42.0
-st-supabase-connection>=2.0.1
-groq>=0.18.0
-pdfplumber>=0.11.5
-filetype>=1.2.0
-gotrue
-langchain
-langchain-community
-langchain-huggingface
-faiss-cpu
-sentence-transformers
-langchain-text-splitters
+# HIA — Health Insights Agent (Django)
+# Core
+django>=5.0
+groq>=0.4.0
+gunicorn
+whitenoise[brotli]
+python-dotenv
+
+# PDF Processing
+pdfplumber>=0.10.0
+
+# AI / LLM
+langchain>=0.1.0
+langchain-core>=0.1.0
+faiss-cpu>=1.7.0
+sentence-transformers>=2.2.0
+
+# Utilities
+Pillow>=10.0.0

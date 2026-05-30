@@ -1,0 +1,284 @@
+{% extends "hia_app/base.html" %}
+{% block title %}Dashboard — HIA{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>🩺 HIA Hub</h2>
+        </div>
+        <div class="sidebar-nav">
+            <a href="#analyzer-section" class="sidebar-item active">
+                <span class="sidebar-icon">🔬</span>
+                <span class="sidebar-text">Report Analyser</span>
+            </a>
+            <a href="#hospital-section" class="sidebar-item">
+                <span class="sidebar-icon">🏥</span>
+                <span class="sidebar-text">Hospital Account</span>
+            </a>
+        </div>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-footer">
+            <a href="{% url 'hia_app:logout' %}" class="btn btn-outline btn-full btn-sm">Logout</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="welcome-header">
+            <h1>Welcome back, {{ request.user.first_name|default:request.user.username }}!</h1>
+            <p>Your centralized healthcare hub for AI insights and hospital management.</p>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- AI Report Analyser Section -->
+            <section id="analyzer-section" class="hub-card">
+                <div class="hub-card-header">
+                    <div class="hub-icon analyzer-icon">🔬</div>
+                    <div>
+                        <h2>AI Report Analyser</h2>
+                        <p>Analyze blood reports and get expert AI insights.</p>
+                    </div>
+                </div>
+                <div class="hub-card-body">
+                    <div class="limit-box">
+                        <span>Daily Limit</span>
+                        <span class="limit-value {% if remaining <= 3 %}low{% endif %}">{{ remaining }}/{{ daily_limit }}</span>
+                    </div>
+                    
+                    <div class="session-list-container">
+                        <h3>Recent Analyses</h3>
+                        <div class="session-list">
+                            {% for s in active_sessions %}
+                            <a href="{% url 'hia_app:session_detail' s.id %}" class="hub-session-item">
+                                <span class="status-dot pulse"></span>
+                                <span class="session-title">{{ s.title }}</span>
+                                <span class="session-date">{{ s.created_at|date:"M d" }}</span>
+                            </a>
+                            {% empty %}
+                            <p class="empty-msg">No active analyses.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <a href="{% url 'hia_app:new_session' %}" class="btn btn-primary btn-full">
+                        + Start New Analysis
+                    </a>
+                </div>
+            </section>
+
+            <!-- Hospital Account Section -->
+            <section id="hospital-section" class="hub-card">
+                <div class="hub-card-header">
+                    <div class="hub-icon hospital-icon">🏥</div>
+                    <div>
+                        <h2>Hospital Account</h2>
+                        <p>Manage your medical appointments and care.</p>
+                    </div>
+                </div>
+                <div class="hub-card-body">
+                    <div class="appointment-list-container">
+                        <h3>Upcoming Appointments</h3>
+                        <div class="appointment-list">
+                            {% for appt in appointments %}
+                            <div class="hub-appointment-item">
+                                <div class="appt-date">
+                                    <span class="day">{{ appt.appointment_date|date:"d" }}</span>
+                                    <span class="month">{{ appt.appointment_date|date:"M" }}</span>
+                                </div>
+                                <div class="appt-details">
+                                    <span class="doctor-name">{% if appt.doctor %}Dr. {{ appt.doctor.name }}{% else %}General Specialist{% endif %}</span>
+                                    <span class="hospital-name">{{ appt.hospital_name }}</span>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px;">
+                                        <span class="appt-status status-{{ appt.status }}">{{ appt.status|title }}</span>
+                                        {% if appt.session %}
+                                        <a href="{% url 'hia_app:session_detail' appt.session.id %}" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 0.7rem;">Manage</a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="empty-state">
+                                <p>You have no upcoming appointments.</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <a href="{% url 'hia_app:doctor_list' %}" class="btn btn-accent btn-full">
+                        📅 Book an Appointment
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        {% if archived_sessions %}
+        <section class="archived-section">
+            <h3>Archived Analyses (Booked)</h3>
+            <div class="archived-grid">
+                {% for s in archived_sessions %}
+                <a href="{% url 'hia_app:session_detail' s.id %}" class="archived-card">
+                    <span class="icon">✅</span>
+                    <span class="title">{{ s.title }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </main>
+</div>
+
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 2rem;
+        margin-top: 2rem;
+    }
+    .hub-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid rgba(0,0,0,0.05);
+        transition: transform 0.3s ease;
+    }
+    .hub-card:hover {
+        transform: translateY(-5px);
+    }
+    .hub-card-header {
+        padding: 2rem;
+        background: rgba(0,0,0,0.02);
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .hub-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+    }
+    .analyzer-icon { background: #e8f5e9; color: #4caf50; }
+    .hospital-icon { background: #e3f2fd; color: #2196f3; }
+    
+    .hub-card-body {
+        padding: 2rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    .limit-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        font-weight: 600;
+    }
+    .limit-value.low { color: #f44336; }
+    
+    .session-list, .appointment-list {
+        margin: 1rem 0 2rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+    }
+    .hub-session-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 12px;
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.2s;
+    }
+    .hub-session-item:hover {
+        border-color: var(--primary);
+        background: #f0f7ff;
+    }
+    .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #4caf50;
+        margin-right: 1rem;
+    }
+    .pulse {
+        animation: pulse-animation 2s infinite;
+    }
+    @keyframes pulse-animation {
+        0% { box-shadow: 0 0 0 0px rgba(76, 175, 80, 0.4); }
+        100% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+    }
+    .session-date { margin-left: auto; font-size: 0.8rem; color: #888; }
+    
+    .hub-appointment-item {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1rem;
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 12px;
+    }
+    .appt-date {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #2196f3;
+        color: white;
+        min-width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        font-weight: 700;
+    }
+    .appt-date .day { font-size: 1.2rem; line-height: 1; }
+    .appt-date .month { font-size: 0.7rem; text-transform: uppercase; }
+    
+    .appt-details { display: flex; flex-direction: column; flex: 1; }
+    .doctor-name { font-weight: 700; }
+    .hospital-name { font-size: 0.85rem; color: #666; }
+    .appt-status {
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        margin-top: 4px;
+        display: inline-block;
+    }
+    .status-pending { color: #f57c00; }
+    .status-confirmed { color: #388e3c; }
+    
+    .archived-section { margin-top: 3rem; }
+    .archived-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    .archived-card {
+        padding: 1rem;
+        background: white;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        text-decoration: none;
+        color: inherit;
+        border: 1px solid #eee;
+    }
+    .empty-msg { color: #888; font-style: italic; }
+</style>
+{% endblock %}

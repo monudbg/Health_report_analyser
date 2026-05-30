@@ -49,3 +49,11 @@ htmlcov/
 .coverage.*
 coverage.xml
 *.cover
+
+# Django Database
+db.sqlite3
+db.sqlite3-journal
+
+# Test & Temp files
+/*.pdf
+/*.png

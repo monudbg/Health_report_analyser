@@ -1,0 +1,141 @@
+
+{% extends "hia_app/base.html" %}
+{% block title %}Staff Dashboard — HIA{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>🩺 HIA Admin</h2>
+            <p style="font-size: 0.8rem; color: var(--accent);">Hospital Staff Panel</p>
+        </div>
+        <div class="sidebar-divider"></div>
+        <nav class="session-list">
+            <a href="#" class="session-item session-active">
+                <span class="session-icon">📊</span>
+                <span class="session-title">Overview</span>
+            </a>
+            <a href="#" class="session-item">
+                <span class="session-icon">📅</span>
+                <span class="session-title">All Appointments</span>
+            </a>
+            <a href="#" class="session-item">
+                <span class="session-icon">👨‍⚕️</span>
+                <span class="session-title">Doctors List</span>
+            </a>
+            <a href="#" class="session-item">
+                <span class="session-icon">💊</span>
+                <span class="session-title">Inventory</span>
+            </a>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <a href="{% url 'hia_app:logout' %}" class="btn btn-outline btn-full btn-sm">Logout</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="session-header">
+            <h1>Hospital Overview</h1>
+            <p>Managing City General Hospital operations.</p>
+        </header>
+
+        <section style="padding: 2rem;">
+            <!-- Stats Cards -->
+            <div class="stats-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 3rem;">
+                <div class="stat-card">
+                    <p class="stat-label">Total Appointments</p>
+                    <p class="stat-value">{{ stats.total_appointments }}</p>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid var(--warning);">
+                    <p class="stat-label">Pending Confirmation</p>
+                    <p class="stat-value">{{ stats.pending }}</p>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid var(--success);">
+                    <p class="stat-label">Confirmed Today</p>
+                    <p class="stat-value">{{ stats.confirmed }}</p>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid var(--primary);">
+                    <p class="stat-label">Active Doctors</p>
+                    <p class="stat-value">{{ stats.doctors_count }}</p>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+                <!-- Recent Appointments Table -->
+                <div class="table-container card">
+                    <h3>Recent Bookings</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Patient</th>
+                                <th>Doctor</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in appointments|slice:":10" %}
+                            <tr>
+                                <td>{{ appt.user.first_name }}</td>
+                                <td>Dr. {{ appt.doctor.name|default:"Assigning..." }}</td>
+                                <td>{{ appt.appointment_date|date:"M d, H:i" }}</td>
+                                <td><span class="status-dot status-{{ appt.status }}"></span> {{ appt.status|title }}</td>
+                                <td><button class="btn btn-outline btn-sm">Manage</button></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Doctors Status -->
+                <div class="card">
+                    <h3>On-Call Doctors</h3>
+                    <ul class="doctor-status-list">
+                        {% for dr in doctors %}
+                        <li>
+                            <div class="dr-info">
+                                <p class="dr-name">Dr. {{ dr.name }}</p>
+                                <p class="dr-dept">{{ dr.department.name }}</p>
+                            </div>
+                            <span class="availability {% if dr.is_available %}online{% else %}offline{% endif %}"></span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<style>
+    .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.8rem; color: var(--secondary); margin-bottom: 0.5rem; }
+    .stat-value { font-size: 2rem; font-weight: 800; color: var(--dark); }
+    
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    .data-table th, .data-table td { text-align: left; padding: 1rem; border-bottom: 1px solid #eee; }
+    .data-table th { color: var(--secondary); font-size: 0.8rem; text-transform: uppercase; }
+    
+    .status-dot { height: 8px; width: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+    .status-pending { background: var(--warning); }
+    .status-confirmed { background: var(--success); }
+    
+    .doctor-status-list { list-style: none; padding-top: 1rem; }
+    .doctor-status-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid #f5f5f5; }
+    .dr-name { font-weight: 600; font-size: 0.9rem; }
+    .dr-dept { font-size: 0.75rem; color: var(--secondary); }
+    
+    .availability { height: 10px; width: 10px; border-radius: 50%; }
+    .online { background: #4caf50; box-shadow: 0 0 5px #4caf50; }
+    .offline { background: #f44336; }
+</style>
+{% endblock %}

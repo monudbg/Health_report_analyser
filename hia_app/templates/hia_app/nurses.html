@@ -1,0 +1,47 @@
+
+{% extends 'hia_app/public_base.html' %}
+{% load static %}
+
+{% block content %}
+<section class="section">
+    <div class="section-title">
+        <h2>Our Dedicated Nursing Staff</h2>
+        <p>The heart of our patient care team.</p>
+    </div>
+
+    <div class="grid">
+        {% for nurse in nurses %}
+        <div class="card">
+            <div class="card-img">
+                {% if nurse.image %}
+                    <img src="{{ nurse.image.url }}" alt="{{ nurse.name }}">
+                {% else %}
+                    <img src="https://images.unsplash.com/photo-1576765608596-78e53a3cb3d6?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80" alt="Nurse Placeholder">
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <span class="card-tag">{{ nurse.department.name }}</span>
+                <h3 class="card-title">Nurse {{ nurse.name }}</h3>
+                <p class="card-text"><strong>Specialization:</strong> {{ nurse.specialization }}</p>
+                <p class="card-text">{{ nurse.bio }}</p>
+                <div style="display: flex; gap: 1rem; color: var(--primary); font-size: 1.2rem;">
+                    <i class="fa-solid fa-award"></i>
+                    <i class="fa-solid fa-hand-holding-medical"></i>
+                    <i class="fa-solid fa-heart"></i>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1/-1; text-align: center; padding: 4rem;">
+            <p>No nurses found.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section" style="background: var(--primary); color: white; text-align: center;">
+    <h2 style="font-size: 2.5rem; margin-bottom: 1.5rem;">Join Our Medical Team</h2>
+    <p style="font-size: 1.2rem; margin-bottom: 2.5rem; max-width: 800px; margin-left: auto; margin-right: auto;">We are always looking for passionate medical professionals to join our family. If you want to make a difference, we want to hear from you.</p>
+    <a href="#" class="btn" style="background: white; color: var(--primary);">Apply Now</a>
+</section>
+{% endblock %}

@@ -1,0 +1,101 @@
+
+{% extends "hia_app/base.html" %}
+{% block title %}Doctor Dashboard — HIA{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>🩺 HIA Pro</h2>
+            <p style="font-size: 0.8rem; color: var(--accent);">Doctor Panel</p>
+        </div>
+        <div class="sidebar-divider"></div>
+        <h3 class="sidebar-section-title">Dr. {{ doctor.name }}</h3>
+        <p style="padding: 0 1.5rem; font-size: 0.9rem; color: var(--text-secondary);">{{ doctor.specialization }}</p>
+        
+        <div class="sidebar-divider"></div>
+        <nav class="session-list">
+            <a href="#" class="session-item session-active">
+                <span class="session-icon">📅</span>
+                <span class="session-title">Appointments</span>
+            </a>
+            <a href="#" class="session-item">
+                <span class="session-icon">👥</span>
+                <span class="session-title">My Patients</span>
+            </a>
+            <a href="#" class="session-item">
+                <span class="session-icon">⚙️</span>
+                <span class="session-title">Settings</span>
+            </a>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <a href="{% url 'hia_app:logout' %}" class="btn btn-outline btn-full btn-sm">Logout</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="session-header">
+            <h1>Welcome back, Dr. {{ doctor.name.split.0 }}</h1>
+            <p>You have {{ appointments.count }} appointments scheduled for today.</p>
+        </header>
+
+        <section class="appointment-grid" style="padding: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h2>Upcoming Appointments</h2>
+                <div class="badge badge-primary">{{ appointments.count }} Total</div>
+            </div>
+
+            <div class="grid">
+                {% for appt in appointments %}
+                <div class="card" style="padding: 1.5rem; background: white; border-radius: 12px; box-shadow: var(--shadow);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                        <div>
+                            <span class="card-tag">{{ appt.status|upper }}</span>
+                            <h3 style="margin-top: 0.5rem;">{{ appt.user.first_name }} {{ appt.user.last_name }}</h3>
+                        </div>
+                        <div style="text-align: right;">
+                            <p style="font-weight: 700; color: var(--primary);">{{ appt.appointment_date|date:"H:i" }}</p>
+                            <p style="font-size: 0.8rem; color: var(--secondary);">{{ appt.appointment_date|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.9rem; color: var(--secondary); margin-bottom: 1.5rem;">
+                        <strong>Reason:</strong> {{ appt.reason|truncatechars:50 }}
+                    </p>
+                    <div style="display: flex; gap: 10px;">
+                        {% if appt.session %}
+                        <a href="{% url 'hia_app:session_detail' appt.session.id %}" class="btn btn-outline btn-sm" style="flex: 1;">View Report</a>
+                        {% endif %}
+                        <button class="btn btn-primary btn-sm" style="flex: 1;">Start Consult</button>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="grid-column: 1/-1; text-align: center; padding: 4rem; background: rgba(0,0,0,0.02); border-radius: 12px; border: 2px dashed #ddd;">
+                    <p>No appointments found.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</div>
+
+<style>
+    .badge {
+        padding: 0.4rem 1rem;
+        border-radius: 50px;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .badge-primary { background: var(--primary); color: white; }
+    .card-tag {
+        font-size: 0.7rem;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+</style>
+{% endblock %}
