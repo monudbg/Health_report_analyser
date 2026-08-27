@@ -3,14 +3,8 @@
 
 **Submitted By:**
 - **Monu Manish (23342)**
-- **Mohit Soni (23339)**
-- **Rahul Meena (23349)**
 
-**Under the Guidance of:**
-- **Dr. Prachi Aroora**
 
-**Submitted to the Indian Institute of Information Technology Una**
-**In partial fulfillment of the requirements for the degree of B.Tech in Information Technology**
 
 ---
 

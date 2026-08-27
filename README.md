@@ -41,9 +41,9 @@ HIA operates on a sophisticated multi-stage pipeline that ensures data accuracy,
 | Layer | Technology |
 | :--- | :--- |
 | **Backend** | Django 5.x (Python) |
+| **Frontend** | React.js 18.x, Vanilla CSS (Premium Glassmorphism), Vite |
 | **AI Inference** | Groq Cloud LPU (Llama-3 models) |
 | **PDF Processing** | PDFPlumber |
-| **Frontend** | Vanilla JS, CSS3 (Premium Dark Theme), Django Templates |
 | **Database** | SQLite (Development) / PostgreSQL (Production) |
 | **Email Service** | Django SMTP |
 
@@ -53,14 +53,14 @@ HIA operates on a sophisticated multi-stage pipeline that ensures data accuracy,
 
 ```text
 hia/
-├── hia_app/                # Core application logic
+├── frontend/               # React SPA Frontend (Vite)
+│   ├── src/                # React components & styles
+│   └── vite.config.js      # Outputs builds to Django static folder
+├── hia_app/                # Core Django application logic
 │   ├── services/           # AI & PDF services
-│   │   ├── ai_service.py   # LLM orchestration & RAG logic
-│   │   ├── model_manager.py# Model cascade & fallback logic
-│   │   └── prompts.py      # Specialist medical prompts
 │   ├── models.py           # DB Schemas (Sessions, Messages, Appointments)
-│   ├── views.py            # Workflow orchestration (Auth, Analysis, Booking)
-│   └── templates/          # Responsive UI components
+│   ├── views.py            # Workflow orchestration (Auth, APIs)
+│   └── templates/          # Entry point template serving React SPA
 ├── hia_project/            # Project-wide settings & config
 ├── manage.py               # Django entry point
 └── requirements.txt        # System dependencies
@@ -72,37 +72,49 @@ hia/
 
 ### 1. Prerequisites
 - Python 3.10+
+- Node.js 18+ (for building React frontend)
 - A valid Groq API Key
 
-### 2. Installation Steps
-```bash
-# Clone the repository
-git clone https://github.com/monumanish/hia.git
-cd hia
+### 2. Installation & Run Steps
 
+#### Step A: Setup Backend Environment
+```bash
 # Setup virtual environment
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 
-# Install dependencies
+# Install python dependencies
 pip install -r requirements.txt
 
-# Configure .env
+# Configure environment variables
 echo "GROQ_API_KEY=your_key_here" > .env
+```
 
-# Run Migrations & Start
+#### Step B: Build React Frontend
+```bash
+# Navigate to frontend folder, install packages and compile
+cd frontend
+npm install
+npm run build
+cd ..
+```
+
+#### Step C: Run Database Migrations & Start Server
+```bash
+# Run migrations
 python manage.py migrate
+
+# Start Django development server
 python manage.py runserver
 ```
 
+Open your browser and navigate to `http://127.0.0.1:8000/` to access the application.
+
 ---
 
-## 👥 Contributors
+## 👥 Contributor
 
-- **Monu Manish** (23342) - Project Lead & Backend Architect
-- **Mohit Soni** - Frontend Specialist
-- **Rahul Meena** - AI Implementation
-- **Dr. Prachi Aroora** - Project Supervisor
+- **Monu Manish** (23342) - Project Lead & Full Stack Developer
 
 ---
 *Created for IIITU Project Phase-II (ITL702)*

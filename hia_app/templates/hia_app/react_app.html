@@ -1,0 +1,28 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🩺 HIA — Health Insights Agent</title>
+  <link rel="stylesheet" href="{% static 'hia_app/dist/assets/index.css' %}">
+  <!-- Fonts -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body style="margin: 0; padding: 0; background-color: #0f172a; min-height: 100vh;">
+  <div id="root"></div>
+  <script>
+    window.CSRF_TOKEN = "{{ csrf_token }}";
+    window.USER = {
+      id: {{ request.user.id|default:"null" }},
+      username: "{{ request.user.username|escapejs }}",
+      firstName: "{{ request.user.first_name|escapejs }}",
+      lastName: "{{ request.user.last_name|escapejs }}",
+      userType: "{{ request.user.profile.user_type|escapejs }}"
+    };
+    window.DAILY_LIMIT = {{ daily_limit|default:15 }};
+    window.REMAINING = {{ remaining|default:15 }};
+  </script>
+  <script type="module" src="{% static 'hia_app/dist/assets/index.js' %}"></script>
+</body>
+</html>

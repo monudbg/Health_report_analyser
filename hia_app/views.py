@@ -127,18 +127,11 @@ def dashboard(request):
     elif user_type == "staff":
         return staff_dashboard(request)
     
-    # Patient Dashboard
-    active_sessions = ChatSession.objects.filter(user=request.user, is_archived=False)
-    archived_sessions = ChatSession.objects.filter(user=request.user, is_archived=True)
-    appointments = Appointment.objects.filter(user=request.user).order_by("appointment_date")
-    
+    # Patient Dashboard -> React SPA
     tracker, _ = AnalysisTracker.objects.get_or_create(user=request.user, date=date.today(), defaults={"count": 0})
     remaining = settings.ANALYSIS_DAILY_LIMIT - tracker.count
 
-    return render(request, "hia_app/dashboard.html", {
-        "active_sessions": active_sessions,
-        "archived_sessions": archived_sessions,
-        "appointments": appointments,
+    return render(request, "hia_app/react_app.html", {
         "remaining": remaining,
         "daily_limit": settings.ANALYSIS_DAILY_LIMIT,
     })
@@ -207,33 +200,13 @@ def session_detail(request, session_id):
         messages.error(request, "You do not have permission to view this session.")
         return redirect("hia_app:dashboard")
 
-    chat_messages = session.messages.exclude(role="system")
-
-    # Get report text from system message if exists
-    system_msg = session.messages.filter(role="system", content__contains="__REPORT_TEXT__").first()
-    has_report = system_msg is not None
-
+    # Render React SPA for patient
     tracker, _ = AnalysisTracker.objects.get_or_create(user=request.user, date=date.today(), defaults={"count": 0})
     remaining = settings.ANALYSIS_DAILY_LIMIT - tracker.count
 
-    active_sessions = ChatSession.objects.filter(user=request.user, is_archived=False)
-    archived_sessions = ChatSession.objects.filter(user=request.user, is_archived=True)
-
-    # Check if any assistant message in this session is urgent and has no appointment yet
-    urgent_msg = session.messages.filter(role="assistant", is_urgent=True).last()
-    needs_appointment = urgent_msg is not None and not Appointment.objects.filter(session=session).exists() and not session.is_archived
-
-    return render(request, "hia_app/session.html", {
-        "session": session,
-        "chat_messages": chat_messages,
-        "has_report": has_report,
-        "has_analysis": session.messages.filter(role="assistant").exists(),
+    return render(request, "hia_app/react_app.html", {
         "remaining": remaining,
         "daily_limit": settings.ANALYSIS_DAILY_LIMIT,
-        "active_sessions": active_sessions,
-        "archived_sessions": archived_sessions,
-        "sample_report": SAMPLE_REPORT,
-        "needs_appointment": needs_appointment,
     })
 
 
@@ -483,3 +456,171 @@ def cancel_appointment(request):
         return JsonResponse({"success": True, "message": "Appointment cancelled successfully!"})
     except Exception as e:
         return JsonResponse({"success": False, "error": str(e)})
+
+
+@login_required
+def init_data(request):
+    """Return all initial data for the React frontend."""
+    user_type = request.user.profile.user_type
+    
+    # Active & Archived sessions
+    sessions = ChatSession.objects.filter(user=request.user)
+    sessions_data = []
+    for s in sessions:
+        # Check if it has system message with report text
+        system_msg = s.messages.filter(role="system", content__contains="__REPORT_TEXT__").first()
+        has_report = system_msg is not None
+        
+        # Check if it has any assistant message to know if it has analysis
+        has_analysis = s.messages.filter(role="assistant").exists()
+        
+        # Check if any assistant message in this session is urgent
+        urgent_msg = s.messages.filter(role="assistant", is_urgent=True).last()
+        needs_appointment = urgent_msg is not None and not Appointment.objects.filter(session=s).exists() and not s.is_archived
+        
+        sessions_data.append({
+            "id": s.id,
+            "title": s.title,
+            "is_archived": s.is_archived,
+            "created_at": s.created_at.isoformat(),
+            "has_report": has_report,
+            "has_analysis": has_analysis,
+            "needs_appointment": needs_appointment,
+        })
+        
+    # Appointments
+    appointments = Appointment.objects.filter(user=request.user)
+    appointments_data = [{
+        "id": appt.id,
+        "session_id": appt.session.id if appt.session else None,
+        "session_title": appt.session.title if appt.session else "",
+        "doctor_id": appt.doctor.id if appt.doctor else None,
+        "doctor_name": appt.doctor.name if appt.doctor else "",
+        "doctor_specialization": appt.doctor.specialization if appt.doctor else "",
+        "hospital_name": appt.hospital_name,
+        "appointment_date": appt.appointment_date.isoformat(),
+        "reason": appt.reason,
+        "status": appt.status,
+    } for appt in appointments]
+    
+    # Doctors
+    doctors = Doctor.objects.all()
+    doctors_data = [{
+        "id": doc.id,
+        "name": doc.name,
+        "specialization": doc.specialization,
+        "bio": doc.bio,
+        "department_id": doc.department.id,
+        "department_name": doc.department.name,
+        "experience_years": doc.experience_years,
+        "is_available": doc.is_available,
+    } for doc in doctors]
+    
+    # Departments
+    departments = Department.objects.all()
+    departments_data = [{
+        "id": dept.id,
+        "name": dept.name,
+        "slug": dept.slug,
+        "description": dept.description,
+        "key_features": dept.get_features_list(),
+        "icon": dept.icon,
+    } for dept in departments]
+    
+    # Limit tracker
+    tracker, _ = AnalysisTracker.objects.get_or_create(user=request.user, date=date.today(), defaults={"count": 0})
+    remaining = settings.ANALYSIS_DAILY_LIMIT - tracker.count
+    
+    return JsonResponse({
+        "success": True,
+        "user": {
+            "id": request.user.id,
+            "username": request.user.username,
+            "first_name": request.user.first_name,
+            "last_name": request.user.last_name,
+            "user_type": user_type,
+        },
+        "sessions": sessions_data,
+        "appointments": appointments_data,
+        "doctors": doctors_data,
+        "departments": departments_data,
+        "remaining": remaining,
+        "daily_limit": settings.ANALYSIS_DAILY_LIMIT,
+    })
+
+
+@login_required
+def api_session_detail(request, session_id):
+    """Return chat history for a session."""
+    session = get_object_or_404(ChatSession, id=session_id)
+    
+    # Permission checks
+    is_owner = session.user == request.user
+    is_assigned_doctor = False
+    if request.user.profile.user_type == "doctor":
+        doctor = getattr(request.user, "doctor_profile", None)
+        if doctor:
+            is_assigned_doctor = Appointment.objects.filter(session=session, doctor=doctor).exists()
+            
+    if not (is_owner or is_assigned_doctor):
+        return JsonResponse({"success": False, "error": "Permission denied."})
+        
+    chat_messages = session.messages.exclude(role="system")
+    messages_data = [{
+        "id": msg.id,
+        "role": msg.role,
+        "content": msg.content,
+        "is_urgent": msg.is_urgent,
+        "created_at": msg.created_at.isoformat(),
+    } for msg in chat_messages]
+    
+    # Check if has report
+    system_msg = session.messages.filter(role="system", content__contains="__REPORT_TEXT__").first()
+    has_report = system_msg is not None
+    
+    # Check if needs appointment
+    urgent_msg = session.messages.filter(role="assistant", is_urgent=True).last()
+    needs_appointment = urgent_msg is not None and not Appointment.objects.filter(session=session).exists() and not session.is_archived
+    
+    return JsonResponse({
+        "success": True,
+        "session": {
+            "id": session.id,
+            "title": session.title,
+            "is_archived": session.is_archived,
+            "needs_appointment": needs_appointment,
+            "has_report": has_report,
+        },
+        "messages": messages_data,
+    })
+
+
+@login_required
+@require_POST
+def api_new_session(request):
+    """Create a new chat session and return its details."""
+    session = ChatSession.objects.create(
+        user=request.user,
+        title=f"Analysis — {date.today().strftime('%b %d, %Y')}",
+    )
+    return JsonResponse({
+        "success": True,
+        "session": {
+            "id": session.id,
+            "title": session.title,
+            "is_archived": session.is_archived,
+            "has_report": False,
+            "has_analysis": False,
+            "needs_appointment": False,
+        }
+    })
+
+
+@login_required
+@require_POST
+def api_delete_session(request, session_id):
+    """Delete a session."""
+    session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+    session.delete()
+    return JsonResponse({"success": True, "message": "Session deleted."})
+

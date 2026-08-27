@@ -19,6 +19,10 @@ urlpatterns = [
     path("api/chat/", views.chat_message, name="chat_message"),
     path("api/book-appointment/", views.book_appointment, name="book_appointment"),
     path("api/cancel-appointment/", views.cancel_appointment, name="cancel_appointment"),
+    path("api/init/", views.init_data, name="api_init"),
+    path("api/session/<int:session_id>/", views.api_session_detail, name="api_session_detail"),
+    path("api/session/new/", views.api_new_session, name="api_new_session"),
+    path("api/session/<int:session_id>/delete/", views.api_delete_session, name="api_delete_session"),
     
     # Password Reset
     path('password-reset/', 
