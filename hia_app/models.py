@@ -4,6 +4,8 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 
+# OOP Concept: Inheritance
+# UserProfile inherits from Django's models.Model, inheriting all ORM database functionalities (saving, querying, etc.)
 class UserProfile(models.Model):
     USER_TYPES = [
         ("patient", "Patient"),

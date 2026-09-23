@@ -87,6 +87,7 @@ LOGOUT_REDIRECT_URL = "/login/"
 
 # ── HIA Configuration ──
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 MAX_UPLOAD_SIZE_MB = 20
 MAX_PDF_PAGES = 50
 ANALYSIS_DAILY_LIMIT = 15

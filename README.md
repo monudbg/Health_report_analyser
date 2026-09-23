@@ -1,120 +1,150 @@
 # 🩺 HIA — Health Insights Agent
 
-> **HIA (Health Insights Agent)** is an advanced AI-powered healthcare ecosystem designed to bridge the gap between complex medical diagnostic reports and patient understanding. By combining high-speed AI inference via **Groq**, robust PDF data extraction, and a seamless integrated care pathway, HIA transforms static blood reports into actionable health intelligence.
+> **HIA (Health Insights Agent)** is a production-grade AI-powered healthcare application that transforms static medical diagnostic reports (e.g., blood tests, lab results) into actionable, patient-understandable health intelligence. Built with **Django**, **React.js**, **Groq LPU**, and **OpenAI GPT-4o Vision**, HIA features a hybrid PDF extraction engine and a multi-model failover cascade.
 
 ---
 
-## 🚀 Project Workflow & Detailed Flow
+## 📌 Key Features
 
-HIA operates on a sophisticated multi-stage pipeline that ensures data accuracy, patient safety, and interactive engagement. Below is the step-by-step breakdown of the project flow:
+- **Hybrid Document Extraction Engine**:
+  - **Text PDFs**: High-speed structural parsing with `pdfplumber`.
+  - **Scanned/Image PDFs & Standalone Images**: Automatic fallback to **PyMuPDF page rendering + GPT-4o-mini Vision OCR** for scanned reports.
+- **Multi-Model AI Inference Cascade**:
+  - **Primary**: `llama-3.3-70b-versatile` (Groq LPU) for ultra-fast medical reasoning.
+  - **Secondary**: `gpt-4o-mini` (OpenAI) for vision and reliable structured fallback.
+  - **Tertiary**: `llama-3.1-8b-instant` (Groq) for rapid processing.
+  - **Fallback**: `gpt-4o` (OpenAI) as high-capacity safety net.
+- **Medical Relevance Validation**: Intelligent filtering ensuring only genuine lab and medical diagnostic files are processed.
+- **Interactive Medical Chat (RAG Context)**: Session-scoped Q&A powered by document context and conversational memory.
+- **Urgency Detection & Appointment Triggering**: AI flags critical biomarker anomalies (`[URGENT_APPOINTMENT_REQUIRED]`) and triggers seamless doctor/hospital appointment scheduling UI.
+- **JWT & Role-Based Auth**: Secure user authentication for Patients, Doctors, and Staff.
 
-### 1. Secure Onboarding & Role-Based Access
-- **User Authentication**: Built on Django's robust auth system, HIA supports multiple roles including **Patients**, **Doctors**, and **Staff**.
-- **Dashboard Hub**: Upon login, patients are greeted with a centralized dashboard showing their active analysis sessions and upcoming appointments.
+---
 
-### 2. Intelligent PDF Extraction & Validation
-- **Upload Pipeline**: Users upload their blood test reports in PDF format.
-- **Engine**: The system utilizes `pdfplumber` for deep structural analysis of the PDF, extracting both textual biomarkers and tabular data.
-- **Medical Validation**: A specialized logic layer checks the extracted text against a medical terminology database (e.g., checking for keywords like "Hemoglobin", "WBC", "Reference Range") to ensure the uploaded file is indeed a valid medical report.
+## 🏗️ System Architecture & Workflow
 
-### 3. AI Specialist Analysis (Model Cascade)
-- **Cascading Inference**: HIA uses a **Model Manager** that implements a fallback strategy. It first attempts to use high-capacity models like **Llama-3.3-70B** for deep medical reasoning. If the primary model is unavailable, it cascades down to more efficient models (**Llama-3.1-8B**) to ensure 100% uptime.
-- **Contextual Processing**: The raw extraction is injected into a **Specialist Prompt** that instructs the AI to act as a senior clinical pathologist.
-
-### 4. Urgency Detection & Risk Assessment
-- **Clinical Flagging**: During analysis, the AI looks for critical anomalies. If a biomarker is severely out of range, the system injects a hidden **Urgency Marker** (`[URGENT_APPOINTMENT_REQUIRED]`).
-- **Dynamic UI**: This marker triggers the frontend to instantly display a high-priority "Book Appointment" interface, moving the patient from "information" to "action".
-
-### 5. RAG-Powered Interactive Q&A
-- **Retrieval-Augmented Generation (RAG)**: Once the analysis is complete, a session-specific chatbot is activated.
-- **Contextual Memory**: Every question the user asks is answered strictly using the context of their specific blood report (stored in a hidden system message). This prevents "hallucinations" and ensures the AI doesn't give generic medical advice.
-
-### 6. Automated Appointment & Integrated Care
-- **Provider Matching**: If a risk is detected, the patient can select from available **Doctors** or search for nearby **Hospitals**.
-- **Session Persistence**: When an appointment is booked, the entire chat history and analysis are linked to the appointment, allowing the attending doctor to review the patient's AI-generated summary beforehand.
-- **Confirmation & Archival**: The system sends an automated confirmation email via **SMTP** and archives the session to maintain a clean medical history record.
+```
+[ User Uploads PDF / Image ]
+            │
+            ▼
+[ File Validation & Size Check ]
+            │
+    ┌───────┴────────────────────────┐
+    ▼                                ▼
+[ Text-Based PDF ]            [ Scanned / Image PDF ]
+  (pdfplumber)                  (PyMuPDF 2x Render)
+    │                                │
+    │                                ▼
+    │                       [ GPT-4o-mini Vision OCR ]
+    └───────┬────────────────────────┘
+            ▼
+[ Medical Term Validation ] (Keyword check for lab terms)
+            │
+            ▼
+[ Multi-Model Cascade Manager ]
+ ├── Primary: Groq Llama-3.3-70B
+ ├── Secondary: OpenAI GPT-4o-mini
+ ├── Tertiary: Groq Llama-3.1-8B
+ └── Fallback: OpenAI GPT-4o
+            │
+            ▼
+[ AI Medical Report Analysis ] ──► (Detect Urgency / Flag Anomalies)
+            │
+            ▼
+[ Interactive RAG Q&A Chatbot ]
+```
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Layer | Technology |
-| :--- | :--- |
-| **Backend** | Django 5.x (Python) |
-| **Frontend** | React.js 18.x, Vanilla CSS (Premium Glassmorphism), Vite |
-| **AI Inference** | Groq Cloud LPU (Llama-3 models) |
-| **PDF Processing** | PDFPlumber |
-| **Database** | SQLite (Development) / PostgreSQL (Production) |
-| **Email Service** | Django SMTP |
+| Layer | Technology | Description |
+| :--- | :--- | :--- |
+| **Backend** | Python 3.10+, Django 5.x | REST API, Business logic, Authentication |
+| **Frontend** | React.js 18, Vite | Glassmorphism UI, SPA frontend |
+| **Primary LLM** | Groq Cloud (Llama 3.3 70B) | Low-latency inference engine |
+| **Vision & Fallback**| OpenAI API (GPT-4o-mini, GPT-4o) | OCR for scanned documents & failover |
+| **PDF Processing** | `pdfplumber`, `PyMuPDF` (fitz) | Hybrid text & raster rendering |
+| **Database** | SQLite (Dev) / PostgreSQL (Prod)| Relational storage for sessions & chat |
 
 ---
 
-## 📁 Directory Structure
+## 📁 Project Structure & Developer Map
 
 ```text
-hia/
-├── frontend/               # React SPA Frontend (Vite)
-│   ├── src/                # React components & styles
-│   └── vite.config.js      # Outputs builds to Django static folder
-├── hia_app/                # Core Django application logic
-│   ├── services/           # AI & PDF services
-│   ├── models.py           # DB Schemas (Sessions, Messages, Appointments)
-│   ├── views.py            # Workflow orchestration (Auth, APIs)
-│   └── templates/          # Entry point template serving React SPA
-├── hia_project/            # Project-wide settings & config
-├── manage.py               # Django entry point
-└── requirements.txt        # System dependencies
+Health_report_analyser/
+├── frontend/                   # React SPA Frontend (Vite)
+│   ├── src/                    # React components, state, & styling
+│   └── vite.config.js          # Build output linked to Django static assets
+├── hia_app/                    # Core Django App
+│   ├── models.py               # Database schemas (Sessions, Messages, Appointments)
+│   ├── views.py                # API View controllers (Upload, Chat, Auth)
+│   └── services/               # Core AI & Processing Services
+│       ├── ai_service.py       # PDF/Image extraction, Vision OCR, & Chat logic
+│       ├── model_manager.py    # Multi-model cascade & rate-limit fallback
+│       └── prompts.py          # Clinical specialist system prompts
+├── hia_project/                # Django project settings & configuration
+│   ├── settings.py             # App configuration & env variables
+│   └── urls.py                 # Core routing table
+├── manage.py                   # Django CLI entrypoint
+└── requirements.txt            # Python dependencies
 ```
 
 ---
 
-## ⚙️ Setup & Installation
+## ⚙️ Installation & Developer Setup
 
 ### 1. Prerequisites
-- Python 3.10+
-- Node.js 18+ (for building React frontend)
-- A valid Groq API Key
+- **Python 3.10+**
+- **Node.js 18+**
+- **API Keys**: Groq API Key and OpenAI API Key
 
-### 2. Installation & Run Steps
-
-#### Step A: Setup Backend Environment
+### 2. Virtual Environment Setup
 ```bash
-# Setup virtual environment
+# Clone the repository
+git clone https://github.com/monudbg/Health_report_analyser.git
+cd Health_report_analyser
+
+# Create & activate virtual environment
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
-# Install python dependencies
+# Install Python dependencies
 pip install -r requirements.txt
-
-# Configure environment variables
-echo "GROQ_API_KEY=your_key_here" > .env
 ```
 
-#### Step B: Build React Frontend
+### 3. Environment Variables Configuration
+Create a `.env` file in the project root directory:
+```env
+GROQ_API_KEY=gsk_your_groq_api_key_here
+OPENAI_API_KEY=sk-proj-your_openai_api_key_here
+SECRET_KEY=your_django_secret_key
+DEBUG=True
+```
+
+### 4. Build Frontend & Run Server
 ```bash
-# Navigate to frontend folder, install packages and compile
+# Build React Frontend
 cd frontend
 npm install
 npm run build
 cd ..
-```
 
-#### Step C: Run Database Migrations & Start Server
-```bash
-# Run migrations
+# Run Migrations & Start Server
 python manage.py migrate
-
-# Start Django development server
 python manage.py runserver
 ```
+Visit `http://127.0.0.1:8000` in your web browser.
 
-Open your browser and navigate to `http://127.0.0.1:8000/` to access the application.
+---
+
+## 👨‍💻 Developer Notes & Code Overview
+
+- **`hia_app/services/ai_service.py`**: Handles document extraction using a two-stage fallback (`pdfplumber` $\to$ `PyMuPDF` + `GPT-4o-mini`). Includes chat history formatting for RAG responses.
+- **`hia_app/services/model_manager.py`**: Implements an Object-Oriented multi-tier fallback mechanism using `ModelTier` enums and automated retry logic for rate limits.
 
 ---
 
-## 👥 Contributor
+## 📜 License & Acknowledgments
 
-- **Monu Manish** (23342) - Project Lead & Full Stack Developer
-
----
-*Created for IIITU Project Phase-II (ITL702)*
+- Developed by **Monu Manish** (IIIT Una).
